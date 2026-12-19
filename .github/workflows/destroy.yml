@@ -46,8 +46,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: ${{ github.event.inputs.region }}
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/github-oidc-role-${{ env.ENVIRONMENT }}
 
       # 3. Fetch backend config from SSM Parameter Store
       # - Retrieves global S3/DynamoDB state backend
@@ -55,7 +54,6 @@ jobs:
       - name: Fetch Backend Config from SSM
         run: |
           STATE_BUCKET=$(aws ssm get-parameter --name "/tf/global-backend/state-bucket" --query "Parameter.Value" --output text --region ${{ github.event.inputs.region }})
-          STATE_TABLE=$(aws ssm get-parameter --name "/tf/global-backend/state-table" --query "Parameter.Value" --output text --region ${{ github.event.inputs.region }})
           APP_TABLE=$(aws ssm get-parameter --name "/tf/global-backend/app-table-${{ env.ENVIRONMENT }}" --query "Parameter.Value" --output text --region ${{ github.event.inputs.region }} 2>/dev/null || echo "") # Handle case where app table doesn't exist (destroy global-infra before main infra)
           REGION=$(aws ssm get-parameter --name "/tf/global-backend/region" --query "Parameter.Value" --output text --region ${{ github.event.inputs.region }})
           DEV_LAMBDA_BUCKET=$(aws ssm get-parameter --name "/tf/global-backend/lambda-code-bucket-dev" --query "Parameter.Value" --output text --region ${{ github.event.inputs.region }})
@@ -63,7 +61,6 @@ jobs:
           PROD_LAMBDA_BUCKET=$(aws ssm get-parameter --name "/tf/global-backend/lambda-code-bucket-prod" --query "Parameter.Value" --output text --region ${{ github.event.inputs.region }})
 
           echo "STATE_BUCKET=$STATE_BUCKET" >> $GITHUB_ENV
-          echo "STATE_TABLE=$STATE_TABLE" >> $GITHUB_ENV
           echo "APP_TABLE=$APP_TABLE" >> $GITHUB_ENV
           echo "REGION=$REGION" >> $GITHUB_ENV
 
@@ -76,8 +73,8 @@ jobs:
           bucket         = "$STATE_BUCKET"
           key            = "$ENVIRONMENT/terraform.tfstate"
           region         = "$REGION"
-          dynamodb_table = "$STATE_TABLE"
           encrypt        = true
+          use_lockfile   = true
           EOF
 
       # 4. Install Terraform
