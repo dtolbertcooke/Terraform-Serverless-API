@@ -87,10 +87,17 @@ jobs:
       - name: Terraform Init (Environment)
         run: terraform init -backend-config=${{ env.ENVIRONMENT }}.hcl
 
-      # 6. Disable deletion protection (if enabled)
-      # - get app table from SSM Parameter Store
+      # 6. Disable deletion protection (if enabled and table exists)
       - name: Disable deletion protection (Environment)
-        run: aws dynamodb update-table --table-name $APP_TABLE --no-deletion-protection-enabled --region ${{ github.event.inputs.region }}
+        run: |
+          if aws dynamodb describe-table --table-name "$APP_TABLE" --region "${{ github.event.inputs.region }}" >/dev/null 2>&1; then
+            aws dynamodb update-table \
+              --table-name "$APP_TABLE" \
+              --no-deletion-protection-enabled \
+              --region "${{ github.event.inputs.region }}"
+          else
+            echo "Table $APP_TABLE does not exist; skipping deletion protection update."
+          fi
 
       # 7b. Destroy resources
       - name: Destroy (Environment)
