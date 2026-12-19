@@ -97,7 +97,6 @@ jobs:
       - name: Fetch Backend Config
         run: |
           STATE_BUCKET=$(aws ssm get-parameter --name "/tf/global-backend/state-bucket" --query "Parameter.Value" --output text)
-          STATE_TABLE=$(aws ssm get-parameter --name "/tf/global-backend/state-table" --query "Parameter.Value" --output text)
           REGION=$(aws ssm get-parameter --name "/tf/global-backend/region" --query "Parameter.Value" --output text)
           DEV_LAMBDA_BUCKET=$(aws ssm get-parameter --name "/tf/global-backend/lambda-code-bucket-dev" --query "Parameter.Value" --output text)
           TEST_LAMBDA_BUCKET=$(aws ssm get-parameter --name "/tf/global-backend/lambda-code-bucket-test" --query "Parameter.Value" --output text)
@@ -112,8 +111,8 @@ jobs:
           bucket         = "$STATE_BUCKET"
           key            = "${{ env.ENVIRONMENT }}/terraform.tfstate"
           region         = "$REGION"
-          dynamodb_table = "$STATE_TABLE"
           encrypt        = true
+          use_lockfile   = true
           EOF
 
       # Install Terraform
@@ -195,7 +194,6 @@ jobs:
       - name: Fetch Backend Config
         run: |
           STATE_BUCKET=$(aws ssm get-parameter --name "/tf/global-backend/state-bucket" --query "Parameter.Value" --output text)
-          STATE_TABLE=$(aws ssm get-parameter --name "/tf/global-backend/state-table" --query "Parameter.Value" --output text)
           REGION=$(aws ssm get-parameter --name "/tf/global-backend/region" --query "Parameter.Value" --output text)
           DEV_LAMBDA_BUCKET=$(aws ssm get-parameter --name "/tf/global-backend/lambda-code-bucket-dev" --query "Parameter.Value" --output text)
           TEST_LAMBDA_BUCKET=$(aws ssm get-parameter --name "/tf/global-backend/lambda-code-bucket-test" --query "Parameter.Value" --output text)
@@ -210,8 +208,8 @@ jobs:
           bucket         = "$STATE_BUCKET"
           key            = "${{ env.ENVIRONMENT }}/terraform.tfstate"
           region         = "$REGION"
-          dynamodb_table = "$STATE_TABLE"
           encrypt        = true
+          use_lockfile   = true
           EOF
 
       # Install Terraform
